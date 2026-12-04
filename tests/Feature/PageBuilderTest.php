@@ -261,16 +261,18 @@ class PageBuilderTest extends TestCase
             ->assertSee('Status akreditasi saat ini')
             ->assertSee('Peringkat Baru')
             ->assertSee('SK-2023')
-            ->assertSee('Dokumen akreditasi 2023')
+            ->assertSee('Riwayat akreditasi')
+            ->assertSee('Peringkat Lama, Lembaga Lama')
             ->assertSee('Unduh PDF')
-            ->assertSee('Arsip akreditasi sebelumnya')
             ->assertSee('Buka di Google Drive')
             ->assertSee('File belum tersedia')
+            ->assertDontSee('Arsip akreditasi sebelumnya')
             ->getContent();
 
-        // Dokumen terbaru tampil sebelum arsip; dokumen lama ada di arsip.
-        $this->assertLessThan(strpos($html, 'Arsip akreditasi sebelumnya'), strpos($html, 'Sertifikat Terbaru'));
-        $this->assertGreaterThan(strpos($html, 'Arsip akreditasi sebelumnya'), strpos($html, 'SK Lama'));
+        // Satu daftar: dokumen 2023 di atas dokumen 2018, tahun ikut ditampilkan.
+        $this->assertLessThan(strpos($html, 'SK Lama'), strpos($html, 'Sertifikat Terbaru'));
+        $this->assertLessThan(strpos($html, 'SK Lama'), strpos($html, 'Lampiran Belum Ada'));
+        $this->assertStringContainsString('SK, 2018', $html);
     }
 
     public function test_accreditation_page_without_documents_shows_empty_state(): void

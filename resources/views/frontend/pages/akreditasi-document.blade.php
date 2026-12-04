@@ -1,4 +1,5 @@
-{{-- Satu baris dokumen akreditasi. Variabel: $doc (dengan 'link' => DocumentLink|null), $category (opsional, untuk filter) --}}
+{{-- Satu baris dokumen akreditasi. Variabel: $doc (dengan 'link' => DocumentLink|null),
+     $showYear (opsional, tampilkan tahun), $category (opsional, untuk filter) --}}
 @php
     $link = $doc['link'];
     $ext = $link?->extension();
@@ -17,7 +18,13 @@
 <div class="modern-document accr-doc" @isset($category) data-collection-item data-category="{{ $category }}" @endisset>
     <i class="ti {{ $icon }}" aria-hidden="true"></i>
     <div>
-        @if (!empty($doc['category']) && $doc['category'] !== $title)<span class="eyebrow">{{ $doc['category'] }}</span>@endif
+        @php
+            $eyebrow = collect([
+                !empty($doc['category']) && $doc['category'] !== $title ? $doc['category'] : null,
+                ($showYear ?? false) && !empty($doc['tahun']) ? $doc['tahun'] : null,
+            ])->filter()->implode(', ');
+        @endphp
+        @if ($eyebrow !== '')<span class="eyebrow">{{ $eyebrow }}</span>@endif
         <h3>{{ $title }}</h3>
         @if (!empty($doc['description']))<p>{{ $doc['description'] }}</p>@endif
         @if ($link && $link->isLocal() && ($ext || $size))<p class="accr-doc-meta">{{ collect([$ext, $size])->filter()->implode(', ') }}</p>@endif

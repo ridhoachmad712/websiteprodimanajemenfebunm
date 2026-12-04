@@ -57,7 +57,7 @@
     <div class="card mb-3">
         <div class="card-header"><h3 class="card-title">Riwayat status akreditasi</h3></div>
         <div class="card-body">
-            <p class="text-secondary">Periode dengan tahun SK terbaru otomatis ditampilkan sebagai status saat ini. Periode sebelumnya masuk ke arsip.</p>
+            <p class="text-secondary">Periode dengan tahun SK terbaru otomatis ditampilkan sebagai status saat ini. Periode sebelumnya tampil sebagai riwayat singkat di bawahnya.</p>
             <div data-template-list="periods">
                 @foreach ($periods as $i => $item)
                     @include('frontend.admin-page-template-item', ['template' => $template, 'list' => 'periods', 'i' => $i, 'item' => $item])
@@ -70,7 +70,7 @@
     <div class="card mb-3">
         <div class="card-header"><h3 class="card-title">Dokumen</h3></div>
         <div class="card-body">
-            <p class="text-secondary">Isi tahun yang sama dengan tahun SK periodenya agar dokumen dikelompokkan dengan benar. Unggah file (maks. 10 MB) atau tempel tautan Google Drive untuk file yang lebih besar.</p>
+            <p class="text-secondary">Semua dokumen tampil dalam satu daftar, diurutkan dari tahun terbaru. Unggah file (maks. 10 MB) atau tempel tautan Google Drive untuk file yang lebih besar.</p>
             <div id="templateItems" data-template-list="items">
                 @foreach ($items as $i => $item)
                     @include('frontend.admin-page-template-item', ['template' => $template, 'i' => $i, 'item' => $item])

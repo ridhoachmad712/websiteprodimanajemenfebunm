@@ -452,8 +452,8 @@ html.a11y-high-contrast .frontend-modern :is(p,time,.text-secondary,.section-tit
 
 /* Halaman Akreditasi
  * Status terkini = satu-satunya blok navy di halaman (titik fokus); label emas memakai
- * warna aksen yang sama dengan blok "Tentang" di beranda. Arsip memakai angka tahun besar
- * sebagai penanda periode, bukan kartu, agar daftar panjang tetap mudah dipindai. */
+ * warna aksen yang sama dengan blok "Tentang" di beranda. Semua dokumen (terbaru dan lama)
+ * tersusun dalam satu daftar baris di kolom kanan, diurutkan dari tahun terbaru. */
 .accr-intro { max-width: 760px; margin-bottom: 32px; }
 .accr-current { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 48px; align-items: start; margin-bottom: 72px; }
 .accr-current--docs-only { grid-template-columns: minmax(0, 1fr); }
@@ -464,19 +464,16 @@ html.a11y-high-contrast .frontend-modern :is(p,time,.text-secondary,.section-tit
 .accr-facts { display: grid; gap: 14px; margin: 0; padding-top: 20px; border-top: 1px solid rgb(255 255 255 / 22%); }
 .accr-facts dt { font-size: .8125rem; font-weight: 500; color: #c9d5e2; }
 .accr-facts dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-.accr-current-docs .section-title, .accr-archive .section-title { font-size: 1.5rem; margin-bottom: 8px; }
-.accr-archive .section-title { margin-bottom: 20px; }
+.accr-history { margin-top: 24px; padding-top: 20px; border-top: 1px solid rgb(255 255 255 / 22%); }
+.accr-history-title { margin: 0 0 8px; font-size: .8125rem; font-weight: 500; color: #c9d5e2; }
+.accr-history ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.accr-history li { overflow-wrap: anywhere; }
+.accr-history li span { display: inline-block; min-width: 3.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .accr-doc h3 { font-size: .9375rem; margin: 0 0 6px; line-height: 1.6; overflow-wrap: anywhere; }
 .accr-doc p.accr-doc-meta { margin-top: 4px; font-size: .8125rem; }
 .accr-doc-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .accr-doc-actions .btn { min-height: 44px; }
 .accr-none { padding: 20px 0; margin: 0; border-bottom: 1px solid var(--modern-line); }
-.accr-year { margin-top: 40px; }
-.accr-year-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 0; padding-bottom: 12px; border-bottom: 2px solid var(--modern-ink); font-size: 1rem; font-weight: 600; }
-.accr-year-num { font-size: 1.75rem; line-height: 1; font-weight: 700; color: var(--brand-blue); font-variant-numeric: tabular-nums; }
-.accr-year-num--text { font-size: 1.25rem; }
-.accr-year-meta { color: var(--modern-ink); }
-.accr-year-sk { display: block; font-size: .8125rem; font-weight: 400; color: var(--modern-muted); overflow-wrap: anywhere; }
 .accr-empty { padding: 48px 0; }
 @media (max-width: 991.98px) {
   .accr-current { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-bottom: 48px; }
@@ -487,6 +484,5 @@ html.a11y-high-contrast .frontend-modern :is(p,time,.text-secondary,.section-tit
   .accr-grade { font-size: 2rem; }
   .accr-doc-actions { justify-content: flex-start; }
   .accr-doc-actions .btn { flex: 1 1 auto; }
-  .accr-year { margin-top: 32px; }
 }
 html.a11y-high-contrast .frontend-modern .accr-status { background: #000 !important; border: 2px solid #fff; }
