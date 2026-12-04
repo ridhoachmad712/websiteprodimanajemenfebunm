@@ -2,6 +2,12 @@
     // Halaman yang disimpan tanpa item menyimpan items = []; tetap tampilkan satu baris kosong
     // agar langsung bisa diisi. Baris kosong diabaikan saat disimpan.
     $items = array_values(($data['items'] ?? []) ?: [[]]);
+    $periods = array_values(($data['periods'] ?? []) ?: [[]]);
+    $rowLists = match ($template) {
+        'akreditasi' => ['periods' => $periods, 'items' => $items],
+        'landing', 'documents', 'faq', 'timeline' => ['items' => $items],
+        default => [],
+    };
 @endphp
 
 @if ($template === 'landing')
@@ -19,12 +25,12 @@
         </div>
         <label class="form-label">Konten Pendukung</label><textarea class="form-control editor-template" name="template_data[body]" rows="8">{{ old('template_data.body', $data['body'] ?? '') }}</textarea>
         <div class="hr-text">Highlight</div>
-        <div id="templateItems">
+        <div id="templateItems" data-template-list="items">
             @foreach ($items as $i => $item)
                 @include('frontend.admin-page-template-item', ['template' => $template, 'i' => $i, 'item' => $item])
             @endforeach
         </div>
-        <button type="button" class="btn btn-outline-primary mt-2" data-add-template-item><i class="ti ti-plus me-1"></i>Tambah Highlight</button>
+        <button type="button" class="btn btn-outline-primary mt-2" data-add-template-item="items"><i class="ti ti-plus me-1"></i>Tambah Highlight</button>
     </div></div>
 @endif
 
@@ -33,19 +39,56 @@
         <label class="form-label">Intro</label>
         <textarea class="form-control editor-template" name="template_data[intro]" rows="6">{{ old('template_data.intro', $data['intro'] ?? '') }}</textarea>
     </div></div>
-    <div id="templateItems">
+    <div id="templateItems" data-template-list="items">
         @foreach ($items as $i => $item)
             @include('frontend.admin-page-template-item', ['template' => $template, 'i' => $i, 'item' => $item])
         @endforeach
     </div>
-    <button type="button" class="btn btn-outline-primary mb-3" data-add-template-item><i class="ti ti-plus me-1"></i>Tambah Item</button>
+    <button type="button" class="btn btn-outline-primary mb-3" data-add-template-item="items"><i class="ti ti-plus me-1"></i>Tambah Item</button>
 @endif
 
-@if (in_array($template, ['landing', 'documents', 'faq', 'timeline'], true))
-    <template id="tplTemplateItem">
-        @include('frontend.admin-page-template-item', ['template' => $template, 'i' => '__I__', 'item' => []])
-    </template>
+@if ($template === 'akreditasi')
+    <div class="card mb-3"><div class="card-body">
+        <label class="form-label">Pengantar</label>
+        <textarea class="form-control editor-template" name="template_data[intro]" rows="5">{{ old('template_data.intro', $data['intro'] ?? '') }}</textarea>
+        <div class="form-hint">Tampil di bawah judul halaman. Cukup satu atau dua kalimat.</div>
+    </div></div>
+
+    <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">Riwayat status akreditasi</h3></div>
+        <div class="card-body">
+            <p class="text-secondary">Periode dengan tahun SK terbaru otomatis ditampilkan sebagai status saat ini. Periode sebelumnya masuk ke arsip.</p>
+            <div data-template-list="periods">
+                @foreach ($periods as $i => $item)
+                    @include('frontend.admin-page-template-item', ['template' => $template, 'list' => 'periods', 'i' => $i, 'item' => $item])
+                @endforeach
+            </div>
+            <button type="button" class="btn btn-outline-primary mt-2" data-add-template-item="periods"><i class="ti ti-plus me-1"></i>Tambah Periode</button>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">Dokumen</h3></div>
+        <div class="card-body">
+            <p class="text-secondary">Isi tahun yang sama dengan tahun SK periodenya agar dokumen dikelompokkan dengan benar. Unggah file (maks. 10 MB) atau tempel tautan Google Drive untuk file yang lebih besar.</p>
+            <div id="templateItems" data-template-list="items">
+                @foreach ($items as $i => $item)
+                    @include('frontend.admin-page-template-item', ['template' => $template, 'i' => $i, 'item' => $item])
+                @endforeach
+            </div>
+            <button type="button" class="btn btn-outline-primary mt-2" data-add-template-item="items"><i class="ti ti-plus me-1"></i>Tambah Dokumen</button>
+            <datalist id="akreditasiJenis">
+                <option value="Sertifikat Akreditasi"><option value="SK Akreditasi"><option value="Laporan Evaluasi Diri (LED)"><option value="Laporan Kinerja Program Studi (LKPS)"><option value="Dokumen Pendukung">
+            </datalist>
+        </div>
+    </div>
 @endif
+
+@foreach ($rowLists as $list => $rows)
+    <template data-template-row="{{ $list }}" @if ($list === 'items') id="tplTemplateItem" @endif>
+        @include('frontend.admin-page-template-item', ['template' => $template, 'list' => $list, 'i' => '__I__', 'item' => []])
+    </template>
+@endforeach
 
 @if ($template === 'embed')
     <div class="card mb-3"><div class="card-body">
@@ -60,21 +103,28 @@
 @push('scripts')
 <script>
     (function () {
-        var index = {{ count($items) }};
+        // Indeks berikutnya per daftar, agar nama field baris baru tidak bentrok.
+        var next = @json(collect($rowLists)->map(fn ($rows) => count($rows)));
         document.addEventListener('click', function (e) {
-            if (e.target.closest('[data-add-template-item]')) {
-                var wrap = document.getElementById('templateItems');
-                var tpl = document.getElementById('tplTemplateItem');
+            var add = e.target.closest('[data-add-template-item]');
+            if (add) {
+                var list = add.getAttribute('data-add-template-item') || 'items';
+                var wrap = document.querySelector('[data-template-list="' + list + '"]');
+                var tpl = document.querySelector('template[data-template-row="' + list + '"]');
                 if (!wrap || !tpl) return;
-                wrap.insertAdjacentHTML('beforeend', tpl.innerHTML.replaceAll('__I__', index++));
-                if (window.adminEditorInit) wrap.lastElementChild.querySelectorAll('textarea.editor-template').forEach(window.adminEditorInit);
+                next[list] = (next[list] || 0);
+                wrap.insertAdjacentHTML('beforeend', tpl.innerHTML.replaceAll('__I__', next[list]++));
+                var row = wrap.lastElementChild;
+                if (window.adminEditorInit) row.querySelectorAll('textarea.editor-template').forEach(window.adminEditorInit);
+                var first = row.querySelector('input:not([type=file]), textarea');
+                if (first) first.focus();
             }
             var del = e.target.closest('[data-del-row]');
             if (del) {
-                var row = del.closest('.template-item');
-                if (!row) return;
-                if (window.adminEditorRemove) window.adminEditorRemove(row);
-                row.remove();
+                var item = del.closest('.template-item');
+                if (!item) return;
+                if (window.adminEditorRemove) window.adminEditorRemove(item);
+                item.remove();
             }
         });
     })();

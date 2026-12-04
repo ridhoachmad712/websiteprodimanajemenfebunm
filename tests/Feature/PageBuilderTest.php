@@ -7,6 +7,9 @@ use App\Models\Page;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PageBuilderTest extends TestCase
@@ -214,6 +217,72 @@ class PageBuilderTest extends TestCase
         $page->refresh();
         $this->assertCount(1, $page->sections['_data']['items']);
         $this->assertSame('Kapan ujian?', $page->sections['_data']['items'][0]['question']);
+    }
+
+    public function test_accreditation_page_shows_current_status_and_yearly_archive(): void
+    {
+        Storage::fake('public');
+        $admin = $this->admin();
+        Page::create([
+            'title' => 'Akreditasi', 'slug' => 'akreditasi', 'status' => 'published',
+            'sections' => ['_template' => 'akreditasi', '_data' => ['intro' => '', 'periods' => [], 'items' => []]],
+        ]);
+        $page = Page::where('slug', 'akreditasi')->firstOrFail();
+
+        $this->actingAs($admin)->get(route('admin.pages.edit', $page))
+            ->assertOk()
+            ->assertSee('data-add-template-item="periods"', false)
+            ->assertSee('name="template_data[periods][0][peringkat]"', false);
+
+        $this->actingAs($admin)->put(route('admin.pages.update', $page), [
+            'title' => 'Akreditasi',
+            'status' => 'published',
+            'template_data' => [
+                'intro' => '<p>Dokumen akreditasi program studi.</p>',
+                'periods' => [
+                    ['tahun' => '2018', 'peringkat' => 'Peringkat Lama', 'lembaga' => 'Lembaga Lama'],
+                    ['tahun' => '2023', 'peringkat' => 'Peringkat Baru', 'lembaga' => 'Lembaga Baru', 'nomor_sk' => 'SK-2023', 'berlaku' => '2028'],
+                    ['tahun' => '', 'peringkat' => ''], // baris kosong diabaikan
+                ],
+                'items' => [
+                    ['tahun' => '2023', 'category' => 'Sertifikat', 'label' => 'Sertifikat Terbaru', 'file' => UploadedFile::fake()->create('sertifikat.pdf', 120, 'application/pdf')],
+                    ['tahun' => '2018', 'category' => 'SK', 'label' => 'SK Lama', 'url' => 'https://drive.google.com/file/d/abc/view'],
+                    ['tahun' => '2023', 'label' => 'Lampiran Belum Ada'],
+                ],
+            ],
+        ])->assertRedirect(route('admin.pages.index'));
+
+        $data = $page->fresh()->sections['_data'];
+        $this->assertSame([2023, 2018], array_column($data['periods'], 'tahun'));
+        $this->assertCount(3, $data['items']);
+        Storage::disk('public')->assertExists(Str::after($data['items'][0]['url'], '/storage/'));
+
+        $html = $this->get('/akreditasi')->assertOk()
+            ->assertSee('Status akreditasi saat ini')
+            ->assertSee('Peringkat Baru')
+            ->assertSee('SK-2023')
+            ->assertSee('Dokumen akreditasi 2023')
+            ->assertSee('Unduh PDF')
+            ->assertSee('Arsip akreditasi sebelumnya')
+            ->assertSee('Buka di Google Drive')
+            ->assertSee('File belum tersedia')
+            ->getContent();
+
+        // Dokumen terbaru tampil sebelum arsip; dokumen lama ada di arsip.
+        $this->assertLessThan(strpos($html, 'Arsip akreditasi sebelumnya'), strpos($html, 'Sertifikat Terbaru'));
+        $this->assertGreaterThan(strpos($html, 'Arsip akreditasi sebelumnya'), strpos($html, 'SK Lama'));
+    }
+
+    public function test_accreditation_page_without_documents_shows_empty_state(): void
+    {
+        Page::create([
+            'title' => 'Akreditasi', 'slug' => 'akreditasi', 'status' => 'published',
+            'sections' => ['_template' => 'akreditasi', '_data' => ['intro' => '', 'periods' => [], 'items' => []]],
+        ]);
+
+        $this->get('/akreditasi')->assertOk()
+            ->assertSee('Dokumen akreditasi belum diunggah')
+            ->assertDontSee('Arsip akreditasi sebelumnya');
     }
 
     public function test_draft_pages_are_hidden_from_the_public(): void

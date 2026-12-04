@@ -20,7 +20,7 @@ class StorePageRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('pages', 'slug')],
-            'template' => ['required', Rule::in(['content', 'sections', 'landing', 'documents', 'faq', 'timeline', 'embed'])],
+            'template' => ['required', Rule::in(['content', 'sections', 'landing', 'documents', 'faq', 'timeline', 'embed', 'akreditasi'])],
             'content' => ['nullable', 'string'],
             'status' => ['required', Rule::in(['draft', 'published'])],
             'meta_title' => ['nullable', 'string', 'max:255'],

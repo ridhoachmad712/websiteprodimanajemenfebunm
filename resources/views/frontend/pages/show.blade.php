@@ -68,6 +68,8 @@
                         <div class="empty"><p class="empty-title">Belum ada dokumen</p></div>
                     @endforelse
                 </div>
+            @elseif ($template === 'akreditasi')
+                @include('frontend.pages.akreditasi-template', ['data' => $templateData])
             @elseif ($template === 'faq')
                 @if (!empty($templateData['intro']))<div class="markdown mb-4">{!! $templateData['intro'] !!}</div>@endif
                 <div class="accordion" id="faqAccordion">

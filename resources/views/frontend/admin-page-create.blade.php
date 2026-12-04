@@ -169,6 +169,25 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="card mb-3 d-none" data-template-panel="akreditasi">
+                    <div class="card-header"><h3 class="card-title">Akreditasi</h3></div>
+                    <div class="card-body">
+                        <div class="mb-3"><label class="form-label">Pengantar</label><textarea class="form-control editor-template" name="template_data[intro]" rows="4">{{ old('template_data.intro') }}</textarea></div>
+                        <div class="hr-text">Riwayat status akreditasi</div>
+                        <p class="text-secondary small">Periode dengan tahun SK terbaru tampil sebagai status saat ini. Baris lain bisa ditambah setelah halaman disimpan.</p>
+                        @for ($i = 0; $i < 2; $i++)
+                            @include('frontend.admin-page-template-item', ['template' => 'akreditasi', 'list' => 'periods', 'i' => $i, 'item' => old('template_data.periods.'.$i, [])])
+                        @endfor
+                        <div class="hr-text">Dokumen</div>
+                        @for ($i = 0; $i < 3; $i++)
+                            @include('frontend.admin-page-template-item', ['template' => 'akreditasi', 'i' => $i, 'item' => collect(old('template_data.items.'.$i, []))->except('file')->all()])
+                        @endfor
+                        <datalist id="akreditasiJenis">
+                            <option value="Sertifikat Akreditasi"><option value="SK Akreditasi"><option value="Laporan Evaluasi Diri (LED)"><option value="Laporan Kinerja Program Studi (LKPS)"><option value="Dokumen Pendukung">
+                        </datalist>
+                    </div>
+                </div>
             </div>
 
             <div class="col-lg-4">
@@ -238,6 +257,7 @@
         document.addEventListener('click', function (e) {
             if (e.target.closest('[data-add-section]') && sectionWrap && sectionTpl) sectionWrap.insertAdjacentHTML('beforeend', sectionTpl.innerHTML.replaceAll('__I__', sectionIndex++));
             if (e.target.closest('[data-del-section]')) e.target.closest('.section-row').remove();
+            if (e.target.closest('[data-del-row]')) e.target.closest('.template-item').remove();
         });
     })();
 </script>

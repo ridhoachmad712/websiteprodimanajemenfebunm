@@ -44,7 +44,7 @@ class PageController extends Controller
             'og_image' => $request->file('og_image')?->store('pages/og', 'public'),
             'sections' => match ($template) {
                 'sections' => $this->sectionsFromRequest($request->input('sections', [])),
-                'landing', 'documents', 'faq', 'timeline', 'embed' => $this->templateDataFromRequest($template, $request->input('template_data', []), $request),
+                'landing', 'documents', 'faq', 'timeline', 'embed', 'akreditasi' => $this->templateDataFromRequest($template, $request->input('template_data', []), $request),
                 default => null,
             },
         ]);
@@ -163,6 +163,11 @@ class PageController extends Controller
                 'description' => 'Sematkan Google Form, Calendar, Map, Drive, YouTube, atau iframe eksternal.',
                 'icon' => 'ti-code',
             ],
+            'akreditasi' => [
+                'label' => 'Akreditasi',
+                'description' => 'Status akreditasi terkini dan arsip dokumen per tahun yang bisa dicari dan diunduh.',
+                'icon' => 'ti-certificate',
+            ],
         ];
     }
 
@@ -199,29 +204,34 @@ class PageController extends Controller
         }
 
         if ($template === 'documents') {
-            $items = [];
-            foreach (($input['items'] ?? []) as $i => $row) {
+            $data['_data'] = ['intro' => clean($input['intro'] ?? ''), 'items' => $this->documentItems($input, $request, $existing)];
+        }
+
+        if ($template === 'akreditasi') {
+            $periods = [];
+            foreach (($input['periods'] ?? []) as $row) {
                 if (! is_array($row)) {
                     continue;
                 }
-                $url = trim((string) ($row['url'] ?? ''));
-                if ($request?->hasFile("template_data.items.$i.file")) {
-                    $path = $request->file("template_data.items.$i.file")->store('pages/documents', 'public');
-                    $url = Storage::url($path);
-                } elseif ($url === '' && isset($existing['items'][$i]['url'])) {
-                    $url = $existing['items'][$i]['url'];
-                }
-                if (trim(($row['label'] ?? '').$url) === '') {
+                $period = [
+                    'tahun' => $this->year($row['tahun'] ?? null),
+                    'lembaga' => trim((string) ($row['lembaga'] ?? '')),
+                    'peringkat' => trim((string) ($row['peringkat'] ?? '')),
+                    'nomor_sk' => trim((string) ($row['nomor_sk'] ?? '')),
+                    'berlaku' => trim((string) ($row['berlaku'] ?? '')),
+                ];
+                if ($period['tahun'] === null && $period['peringkat'] === '') {
                     continue;
                 }
-                $items[] = [
-                    'category' => trim((string) ($row['category'] ?? '')),
-                    'label' => trim((string) ($row['label'] ?? '')),
-                    'description' => trim((string) ($row['description'] ?? '')),
-                    'url' => $url,
-                ];
+                $periods[] = $period;
             }
-            $data['_data'] = ['intro' => clean($input['intro'] ?? ''), 'items' => $items];
+            usort($periods, fn ($a, $b) => ($b['tahun'] ?? 0) <=> ($a['tahun'] ?? 0));
+
+            $data['_data'] = [
+                'intro' => clean($input['intro'] ?? ''),
+                'periods' => $periods,
+                'items' => $this->documentItems($input, $request, $existing, withYear: true),
+            ];
         }
 
         if ($template === 'faq') {
@@ -265,6 +275,55 @@ class PageController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Baris dokumen (Dokumen / Akreditasi). File yang diunggah menggantikan URL;
+     * bila URL dikosongkan, file lama pada indeks yang sama dipertahankan.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $existing
+     * @return list<array<string, mixed>>
+     */
+    private function documentItems(array $input, ?Request $request, array $existing, bool $withYear = false): array
+    {
+        $items = [];
+
+        foreach (($input['items'] ?? []) as $i => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $url = trim((string) ($row['url'] ?? ''));
+            if ($request?->hasFile("template_data.items.$i.file")) {
+                $path = $request->file("template_data.items.$i.file")->store('pages/documents', 'public');
+                $url = Storage::url($path);
+            } elseif ($url === '' && isset($existing['items'][$i]['url'])) {
+                $url = $existing['items'][$i]['url'];
+            }
+            if (trim(($row['label'] ?? '').$url) === '') {
+                continue;
+            }
+            $item = [
+                'category' => trim((string) ($row['category'] ?? '')),
+                'label' => trim((string) ($row['label'] ?? '')),
+                'description' => trim((string) ($row['description'] ?? '')),
+                'url' => $url,
+            ];
+            if ($withYear) {
+                $item = ['tahun' => $this->year($row['tahun'] ?? null)] + $item;
+            }
+            $items[] = $item;
+        }
+
+        return $items;
+    }
+
+    /** Tahun empat digit (1990-2100) atau null. */
+    private function year(mixed $value): ?int
+    {
+        $year = (int) trim((string) $value);
+
+        return $year >= 1990 && $year <= 2100 ? $year : null;
     }
 
     /**

@@ -30,7 +30,7 @@
                             <td><code>{{ parse_url($publicUrl, PHP_URL_PATH) }}</code></td>
                             <td>
                                 @php($template = $page->template())
-                                @php($labels = ['content' => 'Konten tunggal', 'sections' => 'Ber-section', 'landing' => 'Landing Page', 'documents' => 'Dokumen', 'faq' => 'FAQ', 'timeline' => 'Timeline', 'embed' => 'Embed'])
+                                @php($labels = ['content' => 'Konten tunggal', 'sections' => 'Ber-section', 'landing' => 'Landing Page', 'documents' => 'Dokumen', 'faq' => 'FAQ', 'timeline' => 'Timeline', 'embed' => 'Embed', 'akreditasi' => 'Akreditasi'])
                                 <span class="badge {{ $template === 'content' ? 'bg-blue-lt' : 'bg-purple-lt' }}">{{ $labels[$template] ?? Str::headline($template) }}</span>
                             </td>
                             <td>

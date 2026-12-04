@@ -27,8 +27,17 @@ class PageSeeder extends Seeder
             ],
         );
 
+        // Halaman Akreditasi memakai bentuk "Akreditasi" (status + arsip dokumen), diisi admin.
+        Page::firstOrCreate(
+            ['slug' => 'akreditasi'],
+            [
+                'title'    => 'Akreditasi',
+                'content'  => null,
+                'sections' => ['_template' => 'akreditasi', '_data' => ['intro' => '', 'periods' => [], 'items' => []]],
+            ],
+        );
+
         $pages = [
-            'akreditasi'           => 'Akreditasi',
             'fasilitas'            => 'Fasilitas',
             'sop-petaprosesbisnis' => 'Peta Proses Bisnis Fakultas',
             'kalender-akademik'    => 'Kalender Akademik',
