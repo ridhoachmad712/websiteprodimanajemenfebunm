@@ -139,6 +139,45 @@ class PageBuilderTest extends TestCase
             ->assertSee('Bagaimana cara mendaftar ujian?');
     }
 
+    public function test_empty_section_page_keeps_its_section_editor_on_re_edit(): void
+    {
+        $admin = $this->admin();
+
+        // Buat halaman "Ber-section" tanpa mengisi satu section pun → tersimpan [].
+        $this->actingAs($admin)->post('/admin/pages', [
+            'title' => 'Panduan',
+            'slug' => 'panduan',
+            'template' => 'sections',
+            'status' => 'published',
+            'sections' => [],
+        ])->assertRedirect();
+
+        $page = Page::where('slug', 'panduan')->firstOrFail();
+
+        // Array kosong [] tetap dianggap halaman section, bukan konten tunggal.
+        $this->assertSame([], $page->sections);
+        $this->assertSame('sections', $page->template());
+        $this->assertTrue($page->usesSections());
+
+        // Edit kembali → tetap editor section (bukan editor konten tunggal).
+        $this->actingAs($admin)->get(route('admin.pages.edit', $page))
+            ->assertOk()
+            ->assertSee('data-add-row="section"', false)
+            ->assertSee('Tambah Section');
+
+        // Menambahkan section dari editor tetap menyimpan sebagai halaman section.
+        $this->actingAs($admin)->put(route('admin.pages.update', $page), [
+            'title' => 'Panduan',
+            'slug' => 'panduan',
+            'status' => 'published',
+            'sections' => [['judul' => 'Pendahuluan', 'isi' => '<p>Isi.</p>']],
+        ])->assertRedirect(route('admin.pages.index'));
+
+        $page->refresh();
+        $this->assertSame('sections', $page->template());
+        $this->assertArrayHasKey('pendahuluan', $page->sections);
+    }
+
     public function test_draft_pages_are_hidden_from_the_public(): void
     {
         Page::create([

@@ -66,7 +66,7 @@ class PageController extends Controller
     public function edit(Page $page): View
     {
         // Halaman ber-section (mis. Profil) memakai editor section khusus.
-        $view = $page->sections ? 'frontend.admin-page-edit-template' : 'frontend.admin-page-edit-content';
+        $view = $page->usesSections() ? 'frontend.admin-page-edit-template' : 'frontend.admin-page-edit-content';
 
         return view($view, ['page' => $page, 'templates' => $this->templates()]);
     }
@@ -93,7 +93,7 @@ class PageController extends Controller
             $data['og_image'] = $request->file('og_image')->store('pages/og', 'public');
         }
 
-        if ($page->sections) {
+        if ($page->usesSections()) {
             $template = $page->template();
             $data['sections'] = $template === 'sections'
                 ? $this->sectionsFromRequest($request->input('sections', []))

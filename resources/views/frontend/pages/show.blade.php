@@ -12,9 +12,9 @@
 
 @section('content')
     @php
-        $template = $page->sections['_template'] ?? ($page->sections ? 'sections' : 'content');
+        $template = $page->template();
         $templateData = $page->sections['_data'] ?? [];
-        $plainSections = $page->sections ? collect($page->sections)->reject(fn ($v, $k) => str_starts_with((string) $k, '_'))->all() : [];
+        $plainSections = collect($page->sections ?? [])->reject(fn ($v, $k) => str_starts_with((string) $k, '_'))->all();
     @endphp
 
     @if ($template !== 'landing')

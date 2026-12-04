@@ -29,7 +29,7 @@
                             <td class="fw-bold">{{ $page->title }}</td>
                             <td><code>{{ parse_url($publicUrl, PHP_URL_PATH) }}</code></td>
                             <td>
-                                @php($template = $page->sections['_template'] ?? ($page->sections ? 'sections' : 'content'))
+                                @php($template = $page->template())
                                 @php($labels = ['content' => 'Konten tunggal', 'sections' => 'Ber-section', 'landing' => 'Landing Page', 'documents' => 'Dokumen', 'faq' => 'FAQ', 'timeline' => 'Timeline', 'embed' => 'Embed'])
                                 <span class="badge {{ $template === 'content' ? 'bg-blue-lt' : 'bg-purple-lt' }}">{{ $labels[$template] ?? Str::headline($template) }}</span>
                             </td>

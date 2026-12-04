@@ -49,9 +49,25 @@ class Page extends Model
         return ($this->status ?? 'published') === 'published';
     }
 
+    /**
+     * Bentuk halaman. Halaman konten tunggal menyimpan sections = null,
+     * sedangkan halaman section/template selalu berupa array (meski kosong),
+     * sehabis disimpan tanpa isi. Karena itu pembeda tipe memakai null,
+     * bukan truthiness (array kosong [] bernilai falsy di PHP).
+     */
     public function template(): string
     {
-        return $this->sections['_template'] ?? ($this->sections ? 'sections' : 'content');
+        if ($this->sections === null) {
+            return 'content';
+        }
+
+        return $this->sections['_template'] ?? 'sections';
+    }
+
+    /** Apakah halaman memakai editor section/template (bukan konten tunggal). */
+    public function usesSections(): bool
+    {
+        return $this->sections !== null;
     }
 
     public function publicUrl(): string
