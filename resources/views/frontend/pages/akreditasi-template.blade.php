@@ -41,7 +41,8 @@
             </div>
         @endif
         <div class="accr-current-docs">
-            <h2 id="accrCurrentTitle" class="section-title">Dokumen akreditasi {{ $currentYear ?? 'terbaru' }}</h2>
+            {{-- Judul disembunyikan secara visual; tetap dibaca pembaca layar sebagai penanda bagian. --}}
+            <h2 id="accrCurrentTitle" class="visually-hidden">Dokumen akreditasi {{ $currentYear ?? 'terbaru' }}</h2>
             @forelse ($currentDocs as $doc)
                 @include('frontend.pages.akreditasi-document', ['doc' => $doc])
             @empty
