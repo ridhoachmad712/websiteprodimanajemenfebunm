@@ -8,8 +8,8 @@
 
 @push('scripts')
 <script>
-    tinymce.init({
-        selector: '{{ $selector }}',
+(function () {
+    var config = {
         height: {{ $height ?? 460 }},
         menubar: false,
         plugins: 'lists link image table code autolink',
@@ -38,6 +38,15 @@
                 .catch(function () { reject({ message: 'Gagal mengunggah gambar', remove: true }); });
             });
         },
-    });
+    };
+
+    // Dipakai untuk textarea yang ditambahkan belakangan (baris item/section baru).
+    window.adminEditorInit = function (el) { tinymce.init(Object.assign({}, config, { target: el })); };
+    window.adminEditorRemove = function (scope) {
+        scope.querySelectorAll('textarea').forEach(function (t) { var ed = t.id && tinymce.get(t.id); if (ed) ed.remove(); });
+    };
+
+    tinymce.init(Object.assign({}, config, { selector: '{{ $selector }}' }));
+})();
 </script>
 @endpush

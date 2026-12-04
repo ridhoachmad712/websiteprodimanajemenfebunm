@@ -37,8 +37,17 @@
     (function () {
         var idx = {{ count($page->sections ?? []) + 1 }};
         document.addEventListener('click', function (e) {
-            if (e.target.closest('[data-add-row="section"]')) document.getElementById('sectionWrap').insertAdjacentHTML('beforeend', document.getElementById('tpl-section').innerHTML.replaceAll('__I__', idx++));
-            if (e.target.closest('[data-del-row]')) e.target.closest('.section-row').remove();
+            if (e.target.closest('[data-add-row="section"]')) {
+                var wrap = document.getElementById('sectionWrap');
+                wrap.insertAdjacentHTML('beforeend', document.getElementById('tpl-section').innerHTML.replaceAll('__I__', idx++));
+                if (window.adminEditorInit) wrap.lastElementChild.querySelectorAll('textarea.editor-section').forEach(window.adminEditorInit);
+            }
+            var del = e.target.closest('[data-del-row]');
+            if (del) {
+                var row = del.closest('.section-row');
+                if (window.adminEditorRemove) window.adminEditorRemove(row);
+                row.remove();
+            }
         });
     })();
 </script>

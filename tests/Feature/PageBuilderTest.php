@@ -178,6 +178,44 @@ class PageBuilderTest extends TestCase
         $this->assertArrayHasKey('pendahuluan', $page->sections);
     }
 
+    public function test_empty_template_page_still_offers_an_editable_item_row(): void
+    {
+        $admin = $this->admin();
+
+        // FAQ disimpan tanpa item → items = [].
+        $this->actingAs($admin)->post('/admin/pages', [
+            'title' => 'FAQ Kosong',
+            'slug' => 'faq-kosong',
+            'template' => 'faq',
+            'status' => 'published',
+        ])->assertRedirect();
+
+        $page = Page::where('slug', 'faq-kosong')->firstOrFail();
+        $this->assertSame([], $page->sections['_data']['items']);
+
+        // Editor tetap menampilkan satu baris kosong + template untuk baris baru.
+        $this->actingAs($admin)->get(route('admin.pages.edit', $page))
+            ->assertOk()
+            ->assertSee('name="template_data[items][0][question]"', false)
+            ->assertSee('id="tplTemplateItem"', false)
+            ->assertSee('name="template_data[items][__I__][question]"', false);
+
+        // Mengisi baris itu menyimpan item, baris kosong diabaikan.
+        $this->actingAs($admin)->put(route('admin.pages.update', $page), [
+            'title' => 'FAQ Kosong',
+            'slug' => 'faq-kosong',
+            'status' => 'published',
+            'template_data' => ['items' => [
+                ['question' => 'Kapan ujian?', 'answer' => '<p>Januari.</p>'],
+                ['question' => '', 'answer' => ''],
+            ]],
+        ])->assertRedirect(route('admin.pages.index'));
+
+        $page->refresh();
+        $this->assertCount(1, $page->sections['_data']['items']);
+        $this->assertSame('Kapan ujian?', $page->sections['_data']['items'][0]['question']);
+    }
+
     public function test_draft_pages_are_hidden_from_the_public(): void
     {
         Page::create([

@@ -1,3 +1,9 @@
+@php
+    // Halaman yang disimpan tanpa item menyimpan items = []; tetap tampilkan satu baris kosong
+    // agar langsung bisa diisi. Baris kosong diabaikan saat disimpan.
+    $items = array_values(($data['items'] ?? []) ?: [[]]);
+@endphp
+
 @if ($template === 'landing')
     <div class="card mb-3"><div class="card-body">
         <div class="row">
@@ -14,14 +20,8 @@
         <label class="form-label">Konten Pendukung</label><textarea class="form-control editor-template" name="template_data[body]" rows="8">{{ old('template_data.body', $data['body'] ?? '') }}</textarea>
         <div class="hr-text">Highlight</div>
         <div id="templateItems">
-            @foreach (($data['items'] ?? [[]]) as $i => $item)
-                <div class="template-item border rounded p-3 mb-2">
-                    <div class="row">
-                        <div class="col-md-4 mb-2"><input class="form-control" name="template_data[items][{{ $i }}][title]" value="{{ $item['title'] ?? '' }}" placeholder="Judul highlight"></div>
-                        <div class="col-md-7 mb-2"><input class="form-control" name="template_data[items][{{ $i }}][body]" value="{{ $item['body'] ?? '' }}" placeholder="Deskripsi"></div>
-                        <div class="col-md-1 mb-2"><button type="button" class="btn btn-icon btn-ghost-danger" data-del-row><i class="ti ti-trash"></i></button></div>
-                    </div>
-                </div>
+            @foreach ($items as $i => $item)
+                @include('frontend.admin-page-template-item', ['template' => $template, 'i' => $i, 'item' => $item])
             @endforeach
         </div>
         <button type="button" class="btn btn-outline-primary mt-2" data-add-template-item><i class="ti ti-plus me-1"></i>Tambah Highlight</button>
@@ -34,33 +34,17 @@
         <textarea class="form-control editor-template" name="template_data[intro]" rows="6">{{ old('template_data.intro', $data['intro'] ?? '') }}</textarea>
     </div></div>
     <div id="templateItems">
-        @foreach (($data['items'] ?? [[]]) as $i => $item)
-            <div class="card mb-3 template-item">
-                <div class="card-header"><h3 class="card-title">Item</h3><div class="card-actions"><button type="button" class="btn btn-icon btn-sm btn-ghost-danger" data-del-row><i class="ti ti-trash"></i></button></div></div>
-                <div class="card-body">
-                    @if ($template === 'documents')
-                        <div class="row">
-                            <div class="col-md-3 mb-2"><input class="form-control" name="template_data[items][{{ $i }}][category]" value="{{ $item['category'] ?? '' }}" placeholder="Kategori"></div>
-                            <div class="col-md-3 mb-2"><input class="form-control" name="template_data[items][{{ $i }}][label]" value="{{ $item['label'] ?? '' }}" placeholder="Nama dokumen"></div>
-                            <div class="col-md-3 mb-2"><input class="form-control" name="template_data[items][{{ $i }}][url]" value="{{ $item['url'] ?? '' }}" placeholder="URL"></div>
-                            <div class="col-md-3 mb-2"><input class="form-control" name="template_data[items][{{ $i }}][description]" value="{{ $item['description'] ?? '' }}" placeholder="Deskripsi"></div>
-                        </div>
-                        <input type="file" class="form-control" name="template_data[items][{{ $i }}][file]">
-                    @elseif ($template === 'faq')
-                        <label class="form-label">Pertanyaan</label><input class="form-control mb-2" name="template_data[items][{{ $i }}][question]" value="{{ $item['question'] ?? '' }}">
-                        <label class="form-label">Jawaban</label><textarea class="form-control editor-template" name="template_data[items][{{ $i }}][answer]" rows="4">{{ $item['answer'] ?? '' }}</textarea>
-                    @else
-                        <div class="row">
-                            <div class="col-md-3 mb-2"><label class="form-label">Tanggal/Label</label><input class="form-control" name="template_data[items][{{ $i }}][date]" value="{{ $item['date'] ?? '' }}"></div>
-                            <div class="col-md-9 mb-2"><label class="form-label">Judul</label><input class="form-control" name="template_data[items][{{ $i }}][title]" value="{{ $item['title'] ?? '' }}"></div>
-                        </div>
-                        <label class="form-label">Isi</label><textarea class="form-control editor-template" name="template_data[items][{{ $i }}][body]" rows="4">{{ $item['body'] ?? '' }}</textarea>
-                    @endif
-                </div>
-            </div>
+        @foreach ($items as $i => $item)
+            @include('frontend.admin-page-template-item', ['template' => $template, 'i' => $i, 'item' => $item])
         @endforeach
     </div>
     <button type="button" class="btn btn-outline-primary mb-3" data-add-template-item><i class="ti ti-plus me-1"></i>Tambah Item</button>
+@endif
+
+@if (in_array($template, ['landing', 'documents', 'faq', 'timeline'], true))
+    <template id="tplTemplateItem">
+        @include('frontend.admin-page-template-item', ['template' => $template, 'i' => '__I__', 'item' => []])
+    </template>
 @endif
 
 @if ($template === 'embed')
@@ -76,24 +60,21 @@
 @push('scripts')
 <script>
     (function () {
-        var index = {{ count($data['items'] ?? []) + 1 }};
+        var index = {{ count($items) }};
         document.addEventListener('click', function (e) {
-            var add = e.target.closest('[data-add-template-item]');
-            if (add) {
+            if (e.target.closest('[data-add-template-item]')) {
                 var wrap = document.getElementById('templateItems');
-                var last = wrap && wrap.querySelector('.template-item:last-child');
-                if (!wrap || !last) return;
-                var clone = last.cloneNode(true);
-                clone.querySelectorAll('input, textarea').forEach(function (field) {
-                    field.name = field.name.replace(/items\]\[\d+\]/, 'items][' + index + ']');
-                    if (field.type !== 'file') field.value = '';
-                });
-                wrap.appendChild(clone);
-                index++;
+                var tpl = document.getElementById('tplTemplateItem');
+                if (!wrap || !tpl) return;
+                wrap.insertAdjacentHTML('beforeend', tpl.innerHTML.replaceAll('__I__', index++));
+                if (window.adminEditorInit) wrap.lastElementChild.querySelectorAll('textarea.editor-template').forEach(window.adminEditorInit);
             }
-            if (e.target.closest('[data-del-row]')) {
-                var row = e.target.closest('.template-item');
-                if (row) row.remove();
+            var del = e.target.closest('[data-del-row]');
+            if (del) {
+                var row = del.closest('.template-item');
+                if (!row) return;
+                if (window.adminEditorRemove) window.adminEditorRemove(row);
+                row.remove();
             }
         });
     })();
